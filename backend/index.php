@@ -1,7 +1,29 @@
 <?php
 declare(strict_types=1);
 
-require_once '/var/www/vendor/autoload.php';
+$autoloadPaths = [
+    '/var/www/vendor/autoload.php',
+    __DIR__ . '/vendor/autoload.php',
+];
+
+$autoloadLoaded = false;
+foreach ($autoloadPaths as $path) {
+    if (is_file($path)) {
+        require_once $path;
+        $autoloadLoaded = true;
+        break;
+    }
+}
+
+if (!$autoloadLoaded) {
+    http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode([
+        'error' => 'Missing Composer autoloader. Run `composer install` in backend/ or start via Docker Compose.'
+    ]);
+    exit;
+}
+
 require_once __DIR__ . '/config/Database.php';
 require_once __DIR__ . '/core/Response.php';
 require_once __DIR__ . '/core/Request.php';
