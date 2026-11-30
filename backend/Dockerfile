@@ -12,7 +12,8 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 # Install Composer packages outside /var/www/html so volume mounts never hide vendor/
 WORKDIR /var/www
-RUN composer require firebase/php-jwt
+COPY composer.json ./
+RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
 WORKDIR /var/www/html
 

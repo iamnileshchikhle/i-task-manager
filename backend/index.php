@@ -24,6 +24,8 @@ if (!$autoloadLoaded) {
     exit;
 }
 
+\Dotenv\Dotenv::createUnsafeImmutable(__DIR__)->safeLoad();
+
 require_once __DIR__ . '/config/Database.php';
 require_once __DIR__ . '/core/Response.php';
 require_once __DIR__ . '/core/Request.php';
