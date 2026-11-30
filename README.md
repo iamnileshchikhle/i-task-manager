@@ -77,7 +77,7 @@ i-task-manager/
    docker compose up -d --build
    ```
    During build and first startup:
-   - `backend` installs `mysqli` and `firebase/php-jwt` into `/var/www` (outside `/var/www/html` so bind mounts do not shadow `vendor/`).
+   - `backend` installs `mysqli` and Composer dependencies into `/var/www` (outside `/var/www/html` so bind mounts do not shadow `vendor/`).
    - `db` initializes the database schema and sample data from `database/schema.sql` when the data volume is created for the first time.
 
 3. **Verify running services:**
@@ -119,24 +119,30 @@ docker compose up -d --build
    ```bash
    mysql -u root -p < database/schema.sql
    ```
-   *(Update database credentials/host as needed to match your local MySQL instance and `backend/config/Database.php` or environment variables.)*
+   This creates the database and demo accounts. The default password for seeded accounts is `password`.
 
-3. **Install backend dependencies and start the PHP server:**
+3. **Configure local backend settings:**
    ```bash
    cd backend
+   cp .env.example .env
+   ```
+   Edit `.env` and set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASS` to match your local MySQL server. Replace `JWT_SECRET` with a long random value. The backend loads these values from `.env` using `vlucas/phpdotenv`.
+
+4. **Install backend dependencies and start the PHP server:**
+   ```bash
    composer install
    php -S 0.0.0.0:8000 index.php
    ```
    `backend/index.php` automatically falls back to `./vendor/autoload.php` when `/var/www/vendor/autoload.php` is not present.
 
-4. **Install frontend dependencies and start Vite (in a separate terminal):**
+5. **Install frontend dependencies and start Vite (in a separate terminal):**
    ```bash
    cd frontend
    npm install
    npm run dev
    ```
 
-5. **Open the app:**
+6. **Open the app:**
    - **Frontend UI:** `http://localhost:5173`
    - **Backend API:** `http://localhost:8000/api/health`
 
