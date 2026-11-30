@@ -1,0 +1,56 @@
+name: i-task-manager
+
+services:
+  # 1. MySQL 8.0 Database Service
+  db:
+    image: mysql:8.0
+    container_name: i_task_manager_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: i_task_manager
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # 2. PHP 8.2 Backend REST API Service
+  backend:
+    build: ./backend
+    container_name: i_task_manager_backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/var/www/html
+    environment:
+      DB_HOST: db
+      DB_NAME: i_task_manager
+      DB_USER: root
+      DB_PASS: rootpassword
+      JWT_SECRET: i_task_manager_jwt_secret_key_2026
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # 3. React + Vite Frontend Service
+  frontend:
+    build: ./frontend
+    container_name: i_task_manager_frontend
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+
+volumes:
+  mysql_data:
