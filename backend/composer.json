@@ -1,0 +1,8 @@
+{
+    "name": "i-task-manager/backend",
+    "description": "PHP 8.2 OOP REST API for i-Task Manager",
+    "require": {
+        "php": "^8.2",
+        "firebase/php-jwt": "^6.10"
+    }
+}
