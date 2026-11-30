@@ -181,7 +181,7 @@ class TaskController
         $stmt->close();
 
         if ($isAdmin && !$isOwner) {
-            $this->logAudit($user['id'], 'ADMIN_UPDATE_TASK', $taskId, [
+            $this->logAudit($user['id'], $taskId, 'UPDATE', [
                 'target_owner_id' => (int) $existing['user_id'],
                 'old_status'      => $existing['status'],
                 'new_status'      => $status,
@@ -211,7 +211,7 @@ class TaskController
         $stmt->close();
 
         if ($isAdmin && !$isOwner) {
-            $this->logAudit($user['id'], 'ADMIN_DELETE_TASK', $taskId, [
+            $this->logAudit($user['id'], $taskId, 'DELETE', [
                 'target_owner_id' => (int) $existing['user_id'],
                 'deleted_title'   => $existing['title'],
             ]);
@@ -228,18 +228,18 @@ class TaskController
         }
 
         $res = $this->db->query(
-            'SELECT a.id, a.actor_user_id, u.name AS actor_name, a.action, a.target_task_id, a.details, a.created_at
-             FROM audit_logs a
-             INNER JOIN users u ON a.actor_user_id = u.id
-             ORDER BY a.created_at DESC LIMIT 50'
+            'SELECT a.id, a.admin_id, u.name AS admin_name, a.target_task_id, a.action, a.changes, a.created_at
+            FROM audit_logs a
+            INNER JOIN users u ON a.admin_id = u.id
+            ORDER BY a.created_at DESC LIMIT 50'
         );
 
         $logs = [];
         while ($row = $res->fetch_assoc()) {
             $row['id']             = (int) $row['id'];
-            $row['actor_user_id']  = (int) $row['actor_user_id'];
+            $row['admin_id']       = (int) $row['admin_id'];
             $row['target_task_id'] = (int) $row['target_task_id'];
-            $row['details']        = $row['details'] ? json_decode($row['details'], true) : null;
+            $row['changes']        = $row['changes'] ? json_decode($row['changes'], true) : null;
             $logs[]                = $row;
         }
 
@@ -301,11 +301,13 @@ class TaskController
         return $errors;
     }
 
-    private function logAudit(mysqli $db, int $actorId, string $action, int $taskId, array $details): void
+    private function logAudit(int $adminId, int $taskId, string $action, array $changes): void
     {
-        $json = json_encode($details, JSON_UNESCAPED_UNICODE);
-        $stmt = $db->prepare('INSERT INTO audit_logs (actor_user_id, action, target_task_id, details) VALUES (?, ?, ?, ?)');
-        $stmt->bind_param('isis', $actorId, $action, $taskId, $json);
+        $json = json_encode($changes, JSON_UNESCAPED_UNICODE);
+        $stmt = $this->db->prepare(
+            'INSERT INTO audit_logs (admin_id, target_task_id, action, changes) VALUES (?, ?, ?, ?)'
+        );
+        $stmt->bind_param('iiss', $adminId, $taskId, $action, $json);
         $stmt->execute();
         $stmt->close();
     }
