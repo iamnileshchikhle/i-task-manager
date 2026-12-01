@@ -31,7 +31,7 @@ CREATE TABLE users (
 CREATE TABLE tasks (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     user_id INT UNSIGNED NOT NULL,
-    title VARCHAR(200) NOT NULL,
+    title VARCHAR(255) NOT NULL,
     description TEXT NULL,
     status ENUM('todo', 'in-progress', 'done') NOT NULL DEFAULT 'todo',
     priority ENUM('low', 'medium', 'high') NOT NULL DEFAULT 'medium',
@@ -43,11 +43,13 @@ CREATE TABLE tasks (
         FOREIGN KEY (user_id) REFERENCES users(id)
         ON DELETE CASCADE,
 
-    -- Composite Index 1: Regular User view (filter by user + status, sort by due_date)
-    INDEX idx_tasks_user_status_due (user_id, status, due_date),
+    -- Supports regular-user lists with and without a status filter.
+    INDEX idx_tasks_user_created (user_id, created_at),
+    INDEX idx_tasks_user_status_created (user_id, status, created_at),
 
-    -- Composite Index 2: Admin global view (filter by status, sort by due_date)
-    INDEX idx_tasks_status_due (status, due_date)
+    -- Supports admin lists with and without a status filter.
+    INDEX idx_tasks_created (created_at),
+    INDEX idx_tasks_status_created (status, created_at)
 ) ENGINE=InnoDB;
 
 -- 4. Bonus: Audit Logs Table (Tracks Admin actions on other users' tasks)
@@ -58,6 +60,10 @@ CREATE TABLE audit_logs (
     action ENUM('UPDATE', 'DELETE') NOT NULL,
     changes JSON NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_audit_logs_admin
+        FOREIGN KEY (admin_id) REFERENCES users(id)
+        ON DELETE RESTRICT,
 
     INDEX idx_audit_admin (admin_id, created_at)
 ) ENGINE=InnoDB;
